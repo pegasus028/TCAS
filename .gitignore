@@ -1,0 +1,7 @@
+src-ref/
+tests/shots/
+__pycache__/
+*.pyc
+BRIEF.md
+DESIGN-DRAFT.md
+DESIGN-NOTES.md
