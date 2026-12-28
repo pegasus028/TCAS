@@ -40,18 +40,29 @@
   function isSprint(pid) { return /^sprint-(SAFE|HUNT|SLOT|LINK)$/.test(pid); }
   function sprintPaper(pid, ids) {
     var route = pid.split('-')[1];
-    var pool = [];
-    (global.QPAPERS || []).forEach(function (p) { p.sections.forEach(function (s) { s.items.forEach(function (i) { if (i.route === route) pool.push(i); }); }); });
     var items;
     if (ids) {
-      var map = {}; pool.forEach(function (i) { map[i.id] = i; });
-      items = ids.map(function (id) { return map[id]; }).filter(Boolean);
+      /* saved ids resolve against the bank (and, for older saves, the papers) */
+      items = ids.map(function (id) { return R().bankItem(id); }).filter(Boolean);
     } else {
-      items = R().shuffle(pool, R().rng(uid() + '|' + pid + '|' + Date.now())).slice(0, 10);
+      /* Sprints draw from the practice bank only, so they never reveal paper items.
+         Ten items, lanes mixed, never two blanks from the same passage. */
+      var pool = R().shuffle((global.BANK || []).filter(function (i) { return i.route === route; }), R().rng(uid() + '|' + pid + '|' + Date.now()));
+      var lanes = {}; pool.forEach(function (i) { lanes[i.lane] = 1; });
+      var cap = Math.ceil(10 / Math.max(1, Object.keys(lanes).length)) + 1;
+      items = []; var groups = {}, per = {};
+      for (var pass = 0; pass < 3 && items.length < 10; pass++) {
+        pool.forEach(function (i) {
+          if (items.length >= 10 || items.indexOf(i) >= 0) return;
+          if (pass < 2 && i.g && groups[i.g]) return;
+          if (pass === 0 && (per[i.lane] || 0) >= cap) return;
+          items.push(i); if (i.g) groups[i.g] = 1; per[i.lane] = (per[i.lane] || 0) + 1;
+        });
+      }
     }
     var rt = R().ROUTES[route];
     return { id: pid, sprint: true, route: route, name: rt.name + ' sprint', minutes: 10, total: items.length,
-      sections: [{ code: route, title: rt.name + ' · ' + rt.what, instructions: 'Ten items from all five papers. Ten minutes. Same steps as the real thing.', route: route, items: items }] };
+      sections: [{ code: route, title: rt.name + ' · ' + rt.what, instructions: 'Ten items from the practice bank. Ten minutes. Same steps as the real thing.', route: route, items: items }] };
   }
   function flat(paper) {
     var out = [];
@@ -265,6 +276,7 @@
       lsSet(resultKey(paper.id), res);
       report(paper, res, list);
       q('sfx')('stamp');
+      try { if (/^#exam\//.test(location.hash) && location.hash !== '#exam/' + paper.id + '/result') history.replaceState(null, '', '#exam/' + paper.id + '/result'); } catch (e) {}
       showResult(el, paper, res, { fresh: true, timeUp: timeUp });
     }
 
@@ -349,7 +361,7 @@
       if (s) {
         s.mocks = s.mocks || {};
         var prev = s.mocks[paper.id] || {};
-        s.mocks[paper.id] = { best: Math.max(prev.best || 0, res.pct), last: res.pct, at: res.at.slice(0, 10) };
+        s.mocks[paper.id] = { best: Math.max(prev.best || 0, res.pct), last: res.pct, at: R().today() };
       }
       q('save')('sprint');
       q('award')(5 + res.correct, 'Route sprint', 'sprint-' + paper.route + '-' + R().today());

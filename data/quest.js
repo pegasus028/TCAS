@@ -559,7 +559,7 @@
           { label: "It is not a fake", correct: false, why: "A headline with two exclamation marks is not proof. Check the note under the table." }
         ],
         removes: [2] },
-      { step: "T", ask: "Test it: two options are left. Which one does the note prove AND answers the question about the highest scorers?",
+      { step: "T", ask: "Test it: which option does the note prove AND answers the question about the highest scorers?",
         choices: [
           { label: "They were surveyed in exam week.", correct: false, why: "True of every student, so it tells us nothing about this group." },
           { label: "Their tutoring may explain their scores…", correct: true, why: "Point to it: 'Scores rose with hours of weekend tutoring, not with bedtime.'" }

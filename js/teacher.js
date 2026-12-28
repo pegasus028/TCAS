@@ -262,7 +262,7 @@
     var head = ['name', 'id', 'last_active', 'missions_done', 'stars', 'streak', 'daily_days', 'best_mock_pct', 'weakest_route', 'weakest_route_pct', 'answers', 'traps', 'started_quest'];
     var lines = [head.join(',')].concat(state.list.map(function (s) {
       return [s.name, s.id, s.lastSeen, s.missions, s.stars, s.streak, s.dailyDays, s.bestMock === null ? '' : s.bestMock, s.weak || '', s.weakRate === null || s.weakRate === undefined ? '' : s.weakRate, s.seen, s.traps, s.quest ? 'yes' : 'no']
-        .map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+        .map(function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
     }));
     var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');

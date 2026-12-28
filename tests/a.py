@@ -235,6 +235,21 @@ async def run_viewport(b, base, w, h, tag):
     await page.click('.lk-item[data-id="glasses"] button')
     check('glasses' not in await page.evaluate('Q.S.locker.wear'), 'unwear')
 
+    # finale: offered on HQ once all missions are done; its last Next goes to the Exam Hall
+    await page.evaluate('''() => { Object.keys(QUEST.missions).forEach(id => { Q.S.missions[id] = {story:1, learn:1, lab:1, practice:1}; }); Q.S.awarded['story:finale'] = 1; Q.go('#hq'); }''')
+    await page.wait_for_selector('#hq-finale')
+    await page.click('#hq-finale')
+    await page.wait_for_selector('#story-next')
+    nf = await page.evaluate('QUEST.story.finale.length')
+    for _ in range(nf):
+        await page.click('#story-next'); await page.wait_for_timeout(60)
+    await page.wait_for_function('location.hash === "#exam"', timeout=3000)
+    check(await page.evaluate('location.hash') == '#exam', 'finale last button → #exam')
+    await page.evaluate('Q.go("#hq")'); await page.wait_for_selector('#hq-story')
+    await page.click('#hq-story'); await page.wait_for_selector('#story-skip'); await page.click('#story-skip')
+    check(await page.evaluate('location.hash') == '#hq', 'skipping a story stays on HQ')
+    await page.evaluate('Object.keys(QUEST.missions).forEach(id => { delete Q.S.missions[id]; })')
+
     # persistence across reload (guest)
     await page.goto(base + '/index.html?guest=1#cards')
     await page.wait_for_selector('.rc-grid')

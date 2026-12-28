@@ -217,6 +217,10 @@
         });
         box.insertBefore(list, note);
       }
+      var already = (g.removes || []).filter(function (i) { return st.out[i]; });
+      if (already.length && already.length === (g.removes || []).length) {
+        box.appendChild(h('p', { class: 'ql-already', text: '✓ Already crossed out by your earlier try: ' + already.map(function (i) { return impl.label(i); }).join(', ') + '. Answer to confirm the step.' }));
+      }
       box.appendChild(note);
       var handled = impl.interactiveGate && impl.interactiveGate(g, box, function () { gateDone(g); }, showChoices, note);
       if (!handled) showChoices();
@@ -229,7 +233,11 @@
         b.classList.add('is-right');
         sfx('snap');
         var gone = (g.removes || []).filter(function (i) { return !st.out[i]; });
-        coachNote('<b>Yes.</b> ' + esc(c.why || '') + (gone.length ? ' <span class="ql-cut">✂ Crossed out: ' + gone.map(function (i) { return impl.label(i); }).join(', ') + '</span>' : ''), 'good');
+        var pre = (g.removes || []).filter(function (i) { return st.out[i]; });
+        var why = String(c.why || '');
+        if (!gone.length && pre.length) why = why.replace(/\s*Cross (it|them|that one|these)( out)?[^.]*\.\s*$/i, '').replace(/\s*Cross out [^.]*\.\s*$/i, '');
+        coachNote('<b>Yes.</b> ' + esc(why) + (gone.length ? ' <span class="ql-cut">✂ Crossed out: ' + gone.map(function (i) { return impl.label(i); }).join(', ') + '</span>'
+          : pre.length ? ' <span class="ql-cut">✓ ' + pre.map(function (i) { return impl.label(i); }).join(', ') + ' was already crossed out by your earlier try.</span>' : ''), 'good');
         if (g.step === 'N' && gone.length && impl.stampStage) {
           // Narrow it: the student stamps each fake herself before the route goes on
           coachNote('<b>Yes.</b> ' + esc(c.why || '') + ' <span class="ql-cut">Now stamp ' + (gone.length > 1 ? 'them' : 'it') + ': tap ' + gone.map(function (i) { return impl.label(i); }).join(', ') + ' and pick the fake.</span>', 'good');

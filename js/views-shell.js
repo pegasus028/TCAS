@@ -99,16 +99,17 @@
       if (!sys) { try { if (window.QVoice) QVoice.say(l.text); } catch (e) {} }
       row.addEventListener('click', function () { try { if (window.QVoice) QVoice.say(l.text, true); } catch (e) {} });
     }
-    function close() {
+    function close(finished) {
       if (closed) return; closed = true;
       try { if (window.QVoice) QVoice.stop(); } catch (e) {}
       if (box.parentNode) box.parentNode.removeChild(box);
       document.removeEventListener('keydown', key);
       if (opts.onDone) opts.onDone();
+      if (finished === true && opts.onFinish) opts.onFinish();
     }
     function key(e) { if (e.key === 'Escape') close(); }
-    nextBtn.addEventListener('click', function () { if (i >= lines.length - 1) close(); else { i++; show(); } });
-    skip.addEventListener('click', close);
+    nextBtn.addEventListener('click', function () { if (i >= lines.length - 1) close(true); else { i++; show(); } });
+    skip.addEventListener('click', function () { close(); });
     document.addEventListener('keydown', key);
     document.body.appendChild(box);
     show();
@@ -266,7 +267,8 @@
         el('div', { class: 'crew-line' }, [crewTag(line.who), el('p', {}, [el('b', {}, line.who + ': '), line.text])]),
         el('div', { class: 'hq-cta' }, [
           el('a', { class: 'btn btn-gold btn-lg', href: next.hash, id: 'hq-continue', onclick: function () { Q.sfx('tap'); } }, [el('span', {}, next.hash === '#briefing' ? 'Start here' : 'Continue'), el('small', {}, next.label)]),
-          el('button', { class: 'btn btn-ghost', type: 'button', id: 'hq-story', onclick: function () { playStory('prologue'); } }, '▶ Story')
+          el('button', { class: 'btn btn-ghost', type: 'button', id: 'hq-story', onclick: function () { playStory('prologue'); } }, allMissionsDone() ? '▶ Prologue' : '▶ Story'),
+          allMissionsDone() && arr(obj(QD().story).finale).length ? el('button', { class: 'btn btn-ghost', type: 'button', id: 'hq-finale', onclick: function () { playStory('finale'); } }, '▶ Finale') : null
         ])
       ]);
 
@@ -358,7 +360,8 @@
       title: which === 'finale' ? 'The night before' : 'Revision night',
       kicker: which === 'finale' ? 'Finale' : 'Prologue · 75 days out',
       doneLabel: which === 'finale' ? 'To the Exam Hall' : 'Let’s go',
-      onDone: function () { if (Q.S && !Q.S.awarded['story:' + which]) { Q.S.awarded['story:' + which] = 1; Q.save('story'); } }
+      onDone: function () { if (Q.S && !Q.S.awarded['story:' + which]) { Q.S.awarded['story:' + which] = 1; Q.save('story'); } },
+      onFinish: which === 'finale' ? function () { if (hqState) hqState.overlay = null; Q.go('#exam'); } : null
     });
     if (hqState) hqState.overlay = ov;
   }

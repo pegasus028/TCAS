@@ -69,6 +69,7 @@
 .ql-gate-ask { margin: 4px 0 10px; font-size: 16px; line-height: 1.4; font-weight: 600; }
 .ql-gate-do { margin: 6px 0 4px; font-size: 14px; font-weight: 600; color: var(--rc); background: var(--rs); padding: 8px 10px; border-radius: 10px; }
 .ql-gate-do.is-done { background: var(--goodbg); color: #0b4d24; }
+.ql-already { margin: -4px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink2); background: #f3f0e8; border-radius: 10px; padding: 7px 10px; }
 .ql-choices { display: flex; flex-direction: column; gap: 7px; }
 .ql-choice { text-align: left; padding: 11px 13px; border-radius: 12px; background: var(--card); border: 1.5px solid var(--line); font-size: 14.5px; line-height: 1.35;
   transition: transform .12s ease, border-color .2s, background .2s; }
@@ -345,6 +346,7 @@
 .ql-hopts { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
 .ql-hopt { overflow: visible; padding-right: 14px; }
 .ql-hopt.has-stamp { padding-right: 132px; }
+.ql-hopt.has-stamp.is-seen::after { top: auto; bottom: -8px; right: auto; left: 44px; }
 .is-stamping .ql-hopt:not(.is-out) { border-color: #f9a8d4; }
 .is-stamping .ql-hopt:not(.is-out)::before { content: "tap to stamp"; position: absolute; right: 10px; bottom: -8px; font-size: 10px; font-weight: 700; color: var(--rc); background: #fff; padding: 0 6px; border-radius: 6px; }
 .ql-hopt.is-out { opacity: .8; }

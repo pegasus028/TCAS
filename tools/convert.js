@@ -84,8 +84,8 @@ const PROTECT = [
 ];
 const ADULT_ONLY = /older brother Kan\b/;                                        // pronouns there are Kan's
 const SPELL = [
-  [/\bcolo(r)(s|ed|ful)?\b/gi, m => m.replace(/olor/i, x => x[0] + 'olour'.slice(1))],
-  [/\b(behavio|labo|flavo|humo|favo|neighbo|rumo|harbo|endeavo|vapo|odo|hono)r(s|ed|ing|ite|ites|hood)?\b/gi, (m, st, suf) => st + 'ur' + (suf || '')],
+  [/\bcolo(r)(s|ed|ful|ing|ings)?\b/gi, m => m.replace(/olor/i, x => x[0] + 'olour'.slice(1))],
+  [/\b(behavio|labo|flavo|humo|favo|neighbo|rumo|harbo|endeavo|vapo|odo|hono)r(s|ed|ing|ite|ites|hood|al|ally)?\b/gi, (m, st, suf) => st + 'ur' + (suf || '')],
   [/\bcounselor(s)?\b/gi, (m, pl) => m[0] + 'ounsellor' + (pl || '')],
   [/\bjudgment(s)?\b/g, (m, pl) => 'judgement' + (pl || '')],
   [/\btoward\b/g, 'towards'], [/\bToward\b/g, 'Towards'],
@@ -96,8 +96,8 @@ const SPELL = [
   [/\bfiber(s)?\b/g, (m, pl) => 'fibre' + (pl || '')],
   [/\bcubic meter(s)?\b/g, (m, pl) => 'cubic metre' + (pl || '')],
   [/\bliter(s)?\b/g, (m, pl) => 'litre' + (pl || '')],
-  [/\bcenter(s|d)?\b/g, (m, suf) => 'centre' + (suf || '')], [/\bCenter\b/g, 'Centre'],
-  [/\b(bilingual|ten-year|tenth-year|a|the|this) program\b/g, (m, w) => w + ' programme'],
+  [/\bcenter(s|ed|ing)?\b/g, (m, suf) => suf === 'ed' ? 'centred' : suf === 'ing' ? 'centring' : 'centre' + (suf || '')], [/\bCenter\b/g, 'Centre'],
+  [/(^\s*|[^r]\s)program(s)?\b/g, (m, pre, pl) => pre + 'programme' + (pl || '')],
   [/\bA <em>license<\/em>/g, 'A <em>licence</em>'], [/^license$/, 'licence'],
   [/\bpracticing\b/g, 'practising'],
   [/\b([A-Za-z]+?)iz(e|es|ed|ing|ation|ations|er|ers)\b/g, (m, st, suf) => {

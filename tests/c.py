@@ -72,6 +72,11 @@ def run_lab(page, base, mid, size):
             page.click('.ql-sen:not(:has(.ql-proof)) >> nth=0')
             page.click('.ql-sen:has(.ql-proof)')
             page.wait_for_selector('.ql-choices', timeout=5000)
+        rm = g.get('removes') or []
+        if rm and all(page.evaluate('(i) => !!window.__ctl.state.out[i]', i) for i in rm):
+            check(page.locator('.ql-already').count() == 1, tag + ': gate %s says its option is already crossed out' % g['step'])
+            if size == '390':
+                page.screenshot(path=os.path.join(SHOTS, 'c-lab-%s-already.png' % tag), full_page=False)
         choices = g.get('choices') or [{'correct': True}]
         ci = [i for i, c in enumerate(choices) if c.get('correct')][0]
         wrong_ci = [i for i, c in enumerate(choices) if not c.get('correct')]

@@ -47,7 +47,7 @@
         return '<span style="flex:' + p[1] + ';background:' + p[2] + '" title="' + p[3] + '"><b>' + p[0] + '</b> ' + p[1] + '′</span>'; }).join('') + '</div>' +
       '<p class="st-mut">About one minute per question; never more than two. Marks are not deducted for wrong answers. Options are printed shortest → longest: length tells you nothing.</p></header>' +
       '<h2 class="st-h2">Full papers <small>80 items · 90 minutes · the clock keeps running if you leave</small></h2><div class="hall-papers"></div>' +
-      '<h2 class="st-h2">Route sprints <small>10 items from all five papers · 10 minutes</small></h2><div class="hall-sprints"></div>';
+      '<h2 class="st-h2">Route sprints <small>10 items from the practice bank · 10 minutes</small></h2><div class="hall-sprints"></div>';
     el.appendChild(root);
     var pw = root.querySelector('.hall-papers');
     papers.forEach(function (p, i) {
@@ -65,12 +65,14 @@
     var sw = root.querySelector('.hall-sprints');
     ROUTE_ORDER.forEach(function (r) {
       var rt = R().ROUTES[r], id = 'sprint-' + r, st = global.QExam.status(id), best = s.mocks && s.mocks[id];
-      var c = h('a', 'hall-sprint');
-      c.href = '#exam/' + id;
+      var last = global.QExam.lastResult(id);
+      var c = h('div', 'hall-sprint');
       c.style.setProperty('--rc', rt.color); c.style.setProperty('--rs', rt.soft);
       c.innerHTML = '<span class="hs-icon">' + rt.icon + '</span><b>' + rt.name + ' sprint</b><small>' + esc(rt.what) + ' · ' +
         rt.steps.map(function (x) { return x.l; }).join('·') + '</small>' +
-        '<span class="hs-meta">' + (st ? 'Resume · ' + global.QExam.fmtClock(st.left) : best ? 'Best ' + best.best + '%' : '10 items · 10 min') + '</span>';
+        '<span class="hs-meta">' + (st ? 'In progress · ' + global.QExam.fmtClock(st.left) + ' left' : best ? 'Best ' + best.best + '%' : '10 items · 10 min') + '</span>' +
+        '<span class="hs-btns"><a class="hs-go" href="#exam/' + id + '">' + (st ? 'Resume' : best ? 'Go again' : 'Start') + ' →</a>' +
+        (last ? '<a class="hs-last" href="#exam/' + id + '/result">Last result · ' + last.pct + '%</a>' : '') + '</span>';
       sw.appendChild(c);
     });
   }
