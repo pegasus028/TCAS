@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World3D harness (workstream B)</title>
+<style>
+  html,body{margin:0;background:#0b1526;color:#f6f4ef;font:14px/1.4 Inter,system-ui,sans-serif}
+  #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#0f1b2d;border-bottom:1px solid #1c2a48}
+  #bar button{background:#1c2a48;color:#f6f4ef;border:1px solid #2c3b60;border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;font-size:12px}
+  #bar label{font-size:12px;display:inline-flex;align-items:center;gap:3px}
+  #bar input[type=range]{width:70px}
+  .stage{position:relative}
+  canvas.map{display:block;width:100%;height:calc(100vh - 92px)}
+  body.header canvas.map{height:300px}
+  #stats,#log{font:11px/1.3 ui-monospace,monospace;color:#9fb0d0}
+  #log{padding:4px 10px}
+</style>
+<script>
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('nowebgl')) { var gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : gc.apply(this, arguments); }; }
+</script>
+</head>
+<body>
+<div id="bar">
+  <span>Focus:</span>
+  <button data-f="hq">HQ</button><button data-f="link">LINK</button><button data-f="safe">SAFE</button><button data-f="slot">SLOT</button><button data-f="hunt">HUNT</button><button data-f="exam">EXAM</button>
+  <span>Signals:</span>
+  <label>link<input type="range" min="0" max="100" value="100" data-s="link"></label>
+  <label>safe<input type="range" min="0" max="100" value="60" data-s="safe"></label>
+  <label>slot<input type="range" min="0" max="100" value="35" data-s="slot"></label>
+  <label>hunt<input type="range" min="0" max="100" value="10" data-s="hunt"></label>
+  <label>exam<input type="range" min="0" max="100" value="0" data-s="exam"></label>
+  <button id="all0">all 0</button><button id="all100">all 100</button><button id="swap">remount on other canvas</button>
+  <span id="stats"></span>
+</div>
+<div class="stage" id="stageA"><canvas class="map" id="mapA"></canvas></div>
+<div class="stage" id="stageB" hidden><canvas class="map" id="mapB"></canvas></div>
+<div id="log"></div>
+<script src="../js/world-fallback.js"></script>
+<script type="module" src="../js/world3d.js"></script>
+<script>
+  if (qs.get('header')) document.body.classList.add('header');
+  window.__picks = [];
+  function signals() { var o = {}; document.querySelectorAll('[data-s]').forEach(function (r) { o[r.dataset.s] = +r.value; }); return o; }
+  var current = 'A';
+  function mount() {
+    var c = document.getElementById('map' + current);
+    window.__h = World3D.mountMap(c, { focus: qs.get('focus') || 'hq', signals: signals(), interactive: true, labels: true, fallback: !!qs.get('fallback'),
+      onPick: function (id) { __picks.push(id); document.getElementById('log').textContent = 'picked: ' + __picks.join(', '); World3D.setFocus(id); } });
+  }
+  function start() { mount(); window.__ready = true; }
+  if (qs.get('early')) { // integrator pattern: mount as soon as the DOM is ready, before three.js has arrived
+    document.addEventListener('DOMContentLoaded', function () { window.__earlyPending = !World3D.ready; mount(); });
+    window.addEventListener('world3d-ready', function () { setTimeout(function () { window.__ready = true; }, 50); }, { once: true });
+  } else if (window.World3D && window.World3D.ready) start(); else window.addEventListener('world3d-ready', start, { once: true });
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { World3D.setFocus(b.dataset.f); }; });
+  document.querySelectorAll('[data-s]').forEach(function (r) { r.oninput = function () { World3D.setSignals(signals()); }; });
+  document.getElementById('all0').onclick = function () { document.querySelectorAll('[data-s]').forEach(function (r) { r.value = 0; }); World3D.setSignals(signals()); };
+  document.getElementById('all100').onclick = function () { document.querySelectorAll('[data-s]').forEach(function (r) { r.value = 100; }); World3D.setSignals(signals()); };
+  document.getElementById('swap').onclick = function () {
+    document.getElementById('stage' + current).hidden = true;
+    current = current === 'A' ? 'B' : 'A';
+    document.getElementById('stage' + current).hidden = false;
+    mount();
+  };
+  setInterval(function () { if (window.World3D && World3D.stats) { var s = World3D.stats(); document.getElementById('stats').textContent = (s.webgl ? 'webgl' : 'fallback') + ' · ' + s.fps + ' fps · ' + s.triangles + ' tris · ' + s.calls + ' calls · pr ' + s.pixelRatio; } }, 500);
+</script>
+</body>
+</html>

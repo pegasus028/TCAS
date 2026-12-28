@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D harness</title>
+<link rel="stylesheet" href="../css/study.css">
+<style>body{margin:0;background:#f6f4ef;font-family:Inter,system-ui,sans-serif}</style>
+</head><body>
+<div id="view"></div>
+<script src="../data/words.js"></script>
+<script src="../data/bank.js"></script>
+<script src="../data/mocks.js"></script>
+<script src="../data/quest.js"></script>
+<script>
+/* Minimal Q stub for workstream D tests only (never shipped). */
+(function(){
+  var log = window.__log = {answers:[], mocks:[], awards:[], traps:[], cards:[], saves:0, toasts:[]};
+  var Q = window.Q = {views:{}};
+  Q.user = {id:'tester', name:'Tester', guest:true};
+  Q.P = {studentId:'tester', stats:{seen:0, correct:0}, quest:{v:1, stars:0, xp:0, streak:3, missions:{}, labs:{}, cards:{}, traps:{}, laneStats:{}, daily:{}, mocks:{}, awarded:{}, prefs:{}}};
+  Q.S = Q.P.quest;
+  Q.esc = function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  Q.recordAnswer = function(a){ log.answers.push(a); Q.P.stats.seen++; if(a.correct)Q.P.stats.correct++; var k=a.route+':'+a.lane; var l=Q.S.laneStats[k]||(Q.S.laneStats[k]={a:0,c:0}); l.a++; if(a.correct)l.c++; };
+  Q.recordMock = function(r){ log.mocks.push(r); var m=Q.S.mocks[r.paperId]||(Q.S.mocks[r.paperId]={best:0}); m.best=Math.max(m.best,r.pct); m.last=r.pct; };
+  Q.award = function(n, why, key){ if(key&&Q.S.awarded[key])return 0; if(key)Q.S.awarded[key]=1; Q.S.stars+=n; log.awards.push([n,why,key]); return n; };
+  Q.addTrap = function(t){ Q.S.traps[t.itemId]=t; log.traps.push(t); };
+  Q.giveCard = function(id){ log.cards.push(id); Q.S.cards[id]='today'; };
+  Q.toast = function(t){ log.toasts.push(t); };
+  Q.sfx = function(){}; Q.save = function(){ log.saves++; };
+  Q.go = function(h){ location.hash = h; };
+  var cur = null;
+  function route(){
+    var h=(location.hash||'#exam').replace(/^#/,''), p=h.split('/'), v=Q.views[p[0]];
+    if(cur&&cur.unmount)cur.unmount(); cur=v;
+    var host=document.getElementById('view'); host.innerHTML=''; host.className='view';
+    if(v) v.mount(host, p.length>2?p.slice(1):(p[1]||null));
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('load', route);
+})();
+</script>
+<script src="../js/render-item.js"></script>
+<script src="../js/practice.js"></script>
+<script src="../js/exam.js"></script>
+<script src="../js/views-study.js"></script>
+<script>
+/* practice view for the harness: #practice/<missionId> */
+Q.views.practice = { h:null, mount:function(el, arg){ var m=(window.QUEST&&QUEST.missions&&QUEST.missions[arg])||null; var spec=m?Object.assign({missionId:arg},m.practice):{missionId:'t',route:'SAFE',lanes:['BUBBLE'],n:6};
+  el.classList.add('study-host'); var w=document.createElement('div'); w.style.padding='12px'; el.appendChild(w);
+  this.h=QPractice.mount(w, spec, {onDone:function(r){ window.__done=r; }}); }, unmount:function(){ if(this.h)this.h.unmount(); } };
+</script>
+</body></html>

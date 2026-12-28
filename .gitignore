@@ -5,3 +5,6 @@ __pycache__/
 BRIEF.md
 DESIGN-DRAFT.md
 DESIGN-NOTES.md
+tests/vc-*
+tests/vcard.html
+index

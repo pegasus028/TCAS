@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workstream C harness — labs, district, mission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/labs.css?v=c">
+<style>
+  html, body { margin: 0; background: #f6f4ef; overflow-x: hidden; }
+  body { font-family: Inter, system-ui, sans-serif; }
+  #labhost { max-width: 1240px; margin: 0 auto; padding: 12px 8px 40px; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #0f1b2d; color: #fff; padding: 8px 14px; border-radius: 999px; font: 600 14px Inter, sans-serif; z-index: 200; opacity: .95; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="labhost"></div>
+<script>
+/* ---- Q stub (SPEC §2 functions only) ---- */
+window.__log = { awards: [], sfx: [], cards: [], missions: [], toasts: [] };
+window.Q = {
+  views: {},
+  user: { id: 'test', name: 'Test', guest: true },
+  S: { v: 1, stars: 0, xp: 0, missions: {}, labs: {}, cards: {}, traps: {}, laneStats: {}, awarded: {}, prefs: {} },
+  save: function () {},
+  award: function (n, reason, key) {
+    if (key) { if (Q.S.awarded[key]) return false; Q.S.awarded[key] = 1; }
+    Q.S.stars += n; __log.awards.push([n, reason, key || null]); Q.toast('+' + n + ' ★ ' + (reason || ''), 'star'); return true;
+  },
+  missionDone: function (id, part, stars) {
+    var m = Q.S.missions[id] || (Q.S.missions[id] = {});
+    m[part] = 1; if (stars != null) m.stars = Math.max(m.stars || 0, stars);
+    __log.missions.push([id, part, stars]);
+    if (part === 'practice') { var d = (QUEST.missions || {})[id]; if (d && d.card) Q.giveCard(d.card); }
+  },
+  giveCard: function (id) { if (Q.S.cards[id]) return false; Q.S.cards[id] = '2026-12-29'; __log.cards.push(id); Q.toast('🃏 ' + id, 'good'); return true; },
+  signal: function (did) {
+    var d = (QUEST.districts || []).filter(function (x) { return x.id === did; })[0];
+    if (!d || !d.missions.length) return 0;
+    var n = 0; d.missions.forEach(function (m) { var s = Q.S.missions[m] || {}; ['story', 'learn', 'lab', 'practice'].forEach(function (p) { if (s[p]) n++; }); });
+    return Math.round(n / (d.missions.length * 4) * 100);
+  },
+  sfx: function (n) { __log.sfx.push(n); },
+  toast: function (t) { __log.toasts.push(t); var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 1600); },
+  go: function (hash) { if (location.hash === hash) route(); else location.hash = hash; },
+  rerender: function () { route(); },
+  el: function (t) { return document.createElement(t); },
+  esc: function (s) { return String(s); }
+};
+var current = null;
+function route() {
+  var hs = (location.hash || '').replace(/^#/, '').split('/');
+  var name = hs[0], arg = hs[1];
+  var host = document.getElementById('view');
+  if (current && current.unmount) current.unmount();
+  host.innerHTML = '';
+  current = Q.views[name] || null;
+  if (current) current.mount(host, arg || null, { name: name, arg: arg || '', parts: hs.slice(1) });
+  else host.innerHTML = '<p style="padding:20px">stub page: ' + (name || '(none)') + '</p>';
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+/* ---- QPractice placeholder (workstream D's real runner is tested by D) ---- */
+window.QPractice = {
+  mount: function (el, spec, cb) {
+    el.innerHTML = '<div class="qm-ph" style="font-family:Inter"><p><b>Practice placeholder</b> (test stub) · ' + spec.route + ' · ' + (spec.lanes || []).join(', ') + ' · n=' + spec.n + ' · mission ' + spec.missionId + '</p><button class="qm-btn qm-btn-main" data-act="practice-done" type="button">Finish practice (5/6, 40 ★)</button></div>';
+    el.querySelector('[data-act=practice-done]').onclick = function () { cb.onDone({ correct: 5, total: 6, stars: 40 }); };
+    return { unmount: function () {} };
+  }
+};
+</script>
+<script src="../data/quest.js?v=c"></script>
+<script src="../js/labs.js?v=c"></script>
+<script src="../js/views-mission.js?v=c"></script>
+<script src="../js/world-fallback.js?v=c"></script>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var lab = qs.get('lab');
+  if (lab) {
+    var L = lab === 'boss' ? QUEST.districts.filter(function (d) { return d.boss; })[0].boss : QUEST.missions[lab].lab;
+    window.__lab = L;
+    window.__ctl = QLabs.mount(document.getElementById('labhost'), L, { key: L.id, onDone: function (r) { window.__done = r; } });
+  } else {
+    document.getElementById('labhost').style.display = 'none';
+    route();
+  }
+})();
+</script>
+</body>
+</html>
