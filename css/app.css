@@ -36,6 +36,7 @@ body.theme-paper .muted { color: #5b6472; }
 body.theme-paper .kicker { color: #9a7410; }
 
 #app { min-height: 100vh; display: flex; flex-direction: column; }
+body.theme-paper #app { background: var(--paper); }
 .view { flex: 1; width: 100%; outline: none; }
 .boot-msg { padding: 30vh 1rem; text-align: center; color: #9fb0cc; }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
@@ -143,7 +144,7 @@ body.theme-paper .foot { color: #7a7f88; border-top: 1px solid #e7e1d4; }
 .toast-bad { border-color: rgba(244,63,94,.5); }
 
 /* ---------- crew line, story overlay */
-.crew-dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: #0b1526; font-weight: 800; font-size: .9rem; box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.crew-dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: #0b1526; font-weight: 800; font-size: .82rem; letter-spacing: -.02em; box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
 .crew-line { display: flex; gap: 10px; align-items: flex-start; max-width: 60ch; }
 .crew-line p { font-size: .98rem; color: #d5ddeb; }
 .crew-line b { color: #fff; }

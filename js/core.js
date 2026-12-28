@@ -573,6 +573,7 @@
     document.body.classList.add('theme-' + (name === 'paper' ? 'paper' : 'dusk'));
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', name === 'paper' ? '#f6f4ef' : '#0b1526');
+    document.documentElement.style.background = name === 'paper' ? '#f6f4ef' : '#0b1526';
   };
 
   /* ------------------------------------------------------------- router */
@@ -640,7 +641,6 @@
       var lp = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (lp && Q.S.prefs.music == null) Q.S.prefs.music = lp.music;
     } catch (e) {}
-    touchDay();
     persistLocal();
     updateTop();
   }

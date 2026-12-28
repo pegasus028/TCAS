@@ -103,9 +103,11 @@
     var s = state.raw.filter(function (x) { return x.id === id; })[0];
     var attempts = [], rnd = R.rng('d' + id);
     var lanes = Object.keys(R.LANES);
-    for (var i = 0; i < 12; i++) {
+    var n = s && s.progress && s.progress.quest ? 12 : 0; /* no Quest answers for a student who has not started */
+    for (var i = 0; i < n; i++) {
       var lk = lanes[Math.floor(rnd() * lanes.length)];
-      attempts.push({ ts: new Date(Date.now() - i * 3600000 * 5).toISOString(), itemId: 'demo-item-' + i, route: lk.split(':')[0], lane: lk.split(':')[1], correct: rnd() > .45 ? 1 : 0, given: 'option ' + (1 + Math.floor(rnd() * 4)), expected: 'option ' + (1 + Math.floor(rnd() * 4)), mode: 'quest' });
+      var exp = 1 + Math.floor(rnd() * 4), ok = rnd() > .45, giv = ok ? exp : 1 + (exp + Math.floor(rnd() * 3)) % 4;
+      attempts.push({ ts: new Date(Date.now() - i * 3600000 * 5).toISOString(), itemId: 'demo-item-' + i, route: lk.split(':')[0], lane: lk.split(':')[1], correct: ok ? 1 : 0, given: 'option ' + giv, expected: 'option ' + exp, mode: 'quest' });
     }
     return Promise.resolve({ ok: true, student: s, progress: s.progress, attempts: attempts, mocks: [] });
   }

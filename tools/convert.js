@@ -63,6 +63,90 @@ function slim(q, route, lane, extra) {
   if (q.hint) o.hint = q.hint;
   o.why = q.why || '';
   const g = groupKey(q); if (g) o.g = g;
+  return polish(o);
+}
+
+/* ------------------------------------------------------------- house style
+   Applied to every bank and mock item (ids untouched):
+   1. Satriwithaya is an all-girls school: male student characters get girls' names
+      and the pronouns that refer to them become she/her. Adults (teachers, guides,
+      customers, fathers, older brothers) keep theirs (protected phrases below).
+   2. British spelling.
+   3. Options printed shortest → longest (stable), answer index remapped. Numeric
+      options and paragraph-order sequences keep their printed order.            */
+const NAME_MAP = { Krit: 'Kanya', Pun: 'Kaew', Oat: 'Fon', Tee: 'Praew', Lukas: 'Lena' };
+const STUDENT_NAMES = ['Krit', 'Pun', 'Oat', 'Tee', 'Lukas', 'Beam'];
+const PROTECT = [
+  'his wife', 'he can\'t even hear', 'he couldn\'t hear', 'keep his voice down',   // the customer (Praew's father)
+  'his team',                                                                     // the football coach
+  'he mentioned it to the M5/3',                                                  // T.Chris
+  'He just means', 'so he needs'                                                  // Khun Somchai, the guide
+];
+const ADULT_ONLY = /older brother Kan\b/;                                        // pronouns there are Kan's
+const SPELL = [
+  [/\bcolo(r)(s|ed|ful)?\b/gi, m => m.replace(/olor/i, x => x[0] + 'olour'.slice(1))],
+  [/\b(behavio|labo|flavo|humo|favo|neighbo|rumo|harbo|endeavo|vapo|odo|hono)r(s|ed|ing|ite|ites|hood)?\b/gi, (m, st, suf) => st + 'ur' + (suf || '')],
+  [/\bcounselor(s)?\b/gi, (m, pl) => m[0] + 'ounsellor' + (pl || '')],
+  [/\bjudgment(s)?\b/g, (m, pl) => 'judgement' + (pl || '')],
+  [/\btoward\b/g, 'towards'], [/\bToward\b/g, 'Towards'],
+  [/\bgray\b/g, 'grey'], [/\bGray\b/g, 'Grey'],
+  [/\bskeptical\b/g, 'sceptical'], [/\bSkeptical\b/g, 'Sceptical'],
+  [/\btravel(er|ers|ed|ing)\b/g, (m, suf) => 'travell' + suf],
+  [/\bcancel(ed|ing)\b/g, (m, suf) => 'cancell' + suf],
+  [/\bfiber(s)?\b/g, (m, pl) => 'fibre' + (pl || '')],
+  [/\bcubic meter(s)?\b/g, (m, pl) => 'cubic metre' + (pl || '')],
+  [/\bliter(s)?\b/g, (m, pl) => 'litre' + (pl || '')],
+  [/\bcenter(s|d)?\b/g, (m, suf) => 'centre' + (suf || '')], [/\bCenter\b/g, 'Centre'],
+  [/\b(bilingual|ten-year|tenth-year|a|the|this) program\b/g, (m, w) => w + ' programme'],
+  [/\bA <em>license<\/em>/g, 'A <em>licence</em>'], [/^license$/, 'licence'],
+  [/\bpracticing\b/g, 'practising'],
+  [/\b([A-Za-z]+?)iz(e|es|ed|ing|ation|ations|er|ers)\b/g, (m, st, suf) => {
+    if (/^(s|pr|ma|sei|caps|bl|res|downs|overs|baize)$/i.test(st) || /^(size|prize|maize|seize)/i.test(m)) return m;
+    if (m[0] === m[0].toUpperCase() && /^Organization/.test(m)) return m;        // proper names (World Health Organization)
+    return st + 'is' + suf;
+  }]
+];
+function textOnly(str, fn) { return String(str).split(/(<[^>]+>)/).map(part => part.charAt(0) === '<' ? part : fn(part)).join(''); }
+function britishise(t) { SPELL.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; }
+function girlise(t, swapPronouns) {
+  Object.keys(NAME_MAP).forEach(n => { t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), NAME_MAP[n]); });
+  if (!swapPronouns) return t;
+  const keep = [];
+  PROTECT.forEach(ph => { t = t.split(ph).join('\u0001' + (keep.push(ph) - 1) + '\u0002'); });
+  t = t.replace(/\b(he|He|him|Him|his|His|himself|Himself)\b/g, w => ({ he: 'she', He: 'She', him: 'her', Him: 'Her', his: 'her', His: 'Her', himself: 'herself', Himself: 'Herself' })[w]);
+  t = t.replace(/\bmy son\b/g, 'my daughter').replace(/\bterrified son\b/g, 'terrified daughter');
+  return t.replace(/\u0001(\d+)\u0002/g, (m, k) => keep[+k]);
+}
+function mapStrings(v, fn) {
+  if (typeof v === 'string') return fn(v);
+  if (Array.isArray(v)) return v.map(x => mapStrings(x, fn));
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = mapStrings(v[k], fn); }); return o; }
+  return v;
+}
+const TEXT_KEYS = ['lines', 'passage', 'source', 'ad', 'visual', 'given', 'table', 'stem', 'options', 'hint', 'why'];
+const LOG = { names: [], spell: 0, sorted: [] };
+function plain(s) { return String(s).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, 'x'); }
+function polish(o) {
+  const blob = JSON.stringify(TEXT_KEYS.map(k => o[k]));
+  const hasStudent = STUDENT_NAMES.some(n => new RegExp('\\b' + n + '\\b').test(blob));
+  const swap = hasStudent && !ADULT_ONLY.test(blob);
+  const before = JSON.stringify(o);
+  TEXT_KEYS.forEach(k => {
+    if (o[k] === undefined) return;
+    o[k] = mapStrings(o[k], s => textOnly(s, t => britishise(hasStudent ? girlise(t, swap) : t)));
+  });
+  if (hasStudent && JSON.stringify(o) !== before) LOG.names.push(o.id);
+  // options shortest → longest
+  const opts = o.options;
+  const fixedOrder = opts.every(x => /^\s*[\d.,]/.test(plain(x))) || opts.every(x => /^\s*([A-D]\s*[-–,]\s*){2,}[A-D]\s*$/.test(plain(x)) || /^Sentence [A-D]$/.test(plain(x)));
+  if (!fixedOrder) {
+    const idx = [0, 1, 2, 3].sort((a, b) => plain(opts[a]).length - plain(opts[b]).length || a - b);
+    if (idx.some((v, k) => v !== k)) {
+      o.options = idx.map(k => opts[k]);
+      o.answer = idx.indexOf(o.answer);
+      LOG.sorted.push(o.id);
+    }
+  }
   return o;
 }
 function validMcq(q) {
@@ -143,6 +227,8 @@ papers.forEach(p => {
   const keys = count(items, x => x.answer); console.log('   answer positions', JSON.stringify(keys));
 });
 words.forEach(w => { if (!w.w || !w.meaning || !themes[w.theme]) errs.push('word problem ' + JSON.stringify(w).slice(0, 80)); });
+console.log('House style: girls\' names/pronouns in', LOG.names.length, 'items; options re-sorted by length in', LOG.sorted.length, 'items');
+if (process.env.SHOW) { console.log('names:', LOG.names.join(' ')); console.log('sorted:', LOG.sorted.join(' ')); }
 console.log('WORDS:', words.length, 'themes:', Object.keys(themes).length, JSON.stringify(count(words, w => w.theme)));
 const blob = JSON.stringify([bank, papers]);
 if (/predicted tcas70|mock-p70|walkthrough-p70/i.test(blob)) errs.push('P70 text found');

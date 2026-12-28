@@ -79,6 +79,24 @@ def run_lab(page, base, mid, size):
             page.click('.ql-choice[data-ci="%d"]' % wrong_ci[0])
             page.wait_for_selector('.ql-note.is-bad')
         page.click('.ql-choice[data-ci="%d"]' % ci)
+        if typ == 'hunt' and g['step'] == 'N':
+            targets = [i for i in (g.get('removes') or []) if not page.evaluate('(i) => !!window.__ctl.state.out[i]', i)]
+            for ti, i in enumerate(targets):
+                fake = L['options'][i]['fake']
+                page.click('.ql-hopt[data-opt="%d"]' % i)
+                page.wait_for_selector('.ql-menu')
+                if ti == 0:
+                    other = [f for f in ['not-there', 'twisted', 'too-big', 'off-question'] if f != fake][0]
+                    page.click('.ql-menu .ql-mstamp[data-fake="%s"]' % other)
+                    page.wait_for_selector('.ql-note.is-bad')
+                    check(not page.evaluate('(i) => !!window.__ctl.state.out[i]', i), tag + ': wrong stamp bounces')
+                    page.click('.ql-hopt[data-opt="%d"]' % i)
+                    page.wait_for_selector('.ql-menu')
+                page.click('.ql-menu .ql-mstamp[data-fake="%s"]' % fake)
+                page.wait_for_timeout(200)
+                check(page.evaluate('(i) => !!window.__ctl.state.out[i]', i), tag + ': correct stamp crosses out option %d' % i)
+                if size == '390' and ti == 0:
+                    page.screenshot(path=os.path.join(SHOTS, 'c-lab-%s-stamp.png' % tag), full_page=False)
         if gi == 1:
             page.wait_for_timeout(700)
             page.screenshot(path=os.path.join(SHOTS, 'c-lab-%s-guided.png' % tag), full_page=(size == '1366'))
@@ -88,10 +106,22 @@ def run_lab(page, base, mid, size):
     # --- 3. right commit
     page.click('[data-act="commit"]')
     page.wait_for_selector('[data-result="solved"]', timeout=10000)
+    # an explore tap during the check animation must not be lost (queued)
+    early = [i for i in range(n) if i != correct and not page.evaluate('(i) => !!window.__ctl.state.seen[i]', i)]
+    if early:
+        page.click('.ql-seen-chip[data-seen="%d"]' % early[0])
     wait_idle(page)
+    if early:
+        page.wait_for_function('(i) => window.__ctl.state.seen[i] && !window.__ctl.state.busy', arg=early[0], timeout=10000)
+        check(True, '')
+        page.wait_for_selector('[data-result="explore"]')
+        wait_idle(page)
     page.wait_for_timeout(1800)
     page.screenshot(path=os.path.join(SHOTS, 'c-lab-%s-solved.png' % tag), full_page=True)
     st = page.evaluate('window.__ctl.state')
+    if size == '390':
+        sheet = page.evaluate("(() => { const c = document.querySelector('.ql-coach'); return c ? c.getBoundingClientRect().height : 0; })()")
+        check(sheet <= 844 * 0.45, tag + ': coach sheet height %d <= 45%% of screen' % sheet)
     check(st['solved'] and not st['firstTry'], tag + ': solved, not first try')
     # --- 4. explore every option
     for i in range(n):
@@ -223,6 +253,20 @@ def run_real(page, base, size):
     page.wait_for_selector('.qm-district', timeout=15000)
     page.wait_for_timeout(2500)
     page.screenshot(path=os.path.join(SHOTS, 'c-%s-district.png' % tag), full_page=False)
+    page.wait_for_function('window.World3D && World3D.ready', timeout=20000)
+    page.wait_for_timeout(800)
+    if page.evaluate('!!World3D.webgl'):
+        check(page.locator('.qm-hero canvas').count() >= 1, tag + ': district upgraded to the 3D header after world3d-ready')
+    else:
+        print('  (no WebGL here: illustrated fallback kept)')
+    # opened directly / refreshed
+    page.reload()
+    page.wait_for_selector('.qm-district', timeout=15000)
+    page.wait_for_function('window.World3D && World3D.ready', timeout=20000)
+    page.wait_for_timeout(1500)
+    if page.evaluate('!!World3D.webgl'):
+        check(page.locator('.qm-hero canvas').count() >= 1 and page.locator('.qm-hero .qm-fallback').count() == 0, tag + ': refreshed district shows 3D')
+    page.screenshot(path=os.path.join(SHOTS, 'c-%s-district-3d.png' % tag), full_page=False)
     page.click('.qm-mcard[data-mission="link-1"]')
     page.wait_for_selector('[data-act="skip"]')
     page.click('[data-act="skip"]'); page.click('.qm-chat-foot [data-act="next"]')

@@ -337,6 +337,7 @@
   function report(paper, res, list) {
     list.forEach(function (x, i) {
       var it = x.it, a = res.ans[i];
+      if (a === undefined || a === null) return; /* blanks score zero but are not logged as wrong answers */
       q('recordAnswer')({ itemId: it.id, route: it.route, lane: it.lane, tag: it.tag, level: it.level, type: it.type,
         correct: a === it.answer, given: a === undefined ? '(no answer)' : R().strip(it.options[a]), expected: R().strip(it.options[it.answer]),
         ms: res.ms[i] || 0, mode: 'quest' });

@@ -239,7 +239,10 @@
       var correct = state.results.filter(function (r) { return r && r.firstTry; }).length;
       var total = items.length, rt = R().ROUTES[items[0].route] || {};
       body.className = 'pq-body pq-sum';
-      var msg = correct === total ? 'Perfect run. Every link held.' : correct >= total * 0.66 ? 'Strong work. The route is becoming yours.' :
+      var routesIn = {}; items.forEach(function (x) { routesIn[x.route] = 1; });
+      var only = Object.keys(routesIn).length === 1 ? Object.keys(routesIn)[0] : '';
+      var perfect = { SAFE: 'Perfect run. Every message landed.', SLOT: 'Perfect run. Every word fit its slot.', LINK: 'Perfect run. Every link held.', HUNT: 'Perfect run. Every answer had its proof.' }[only] || 'Perfect run. Every route held.';
+      var msg = correct === total ? perfect : correct >= total * 0.66 ? 'Strong work. The route is becoming yours.' :
         correct >= total * 0.34 ? 'Good start. Your traps are saved, so the next round will be easier.' : 'Every miss is now in My Traps. Run it again and watch the stars climb.';
       body.innerHTML = '<div class="pq-sumcard" style="--rc:' + (rt.color || '#0f1b2d') + '">' +
         '<div class="pq-sum-stars">★ <b class="pq-count">0</b></div>' +

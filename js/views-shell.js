@@ -61,8 +61,8 @@
   }
 
   var CREW = {
-    Ploy: { c: '#d4a017', i: 'P' }, Mint: { c: '#34b38a', i: 'M' }, Fah: { c: '#4f9be8', i: 'F' },
-    Pim: { c: '#e879a6', i: 'P' }, Sonia: { c: '#a78bfa', i: '✦' }, System: { c: '#64748b', i: '!' }
+    Ploy: { c: '#d4a017', i: 'Pl' }, Mint: { c: '#34b38a', i: 'M' }, Fah: { c: '#4f9be8', i: 'F' },
+    Pim: { c: '#e879a6', i: 'Pi' }, Sonia: { c: '#a78bfa', i: '✦' }, System: { c: '#64748b', i: '!' }
   };
   function crewTag(who) {
     var c = CREW[who] || { c: '#94a3b8', i: (who || '?').charAt(0) };
@@ -750,6 +750,10 @@
     }
     return stem.length > 170 ? stem.slice(0, 167) + '…' : stem;
   }
+  var LANES = { BUBBLE: '💬 Bubble lane', STICKER: '🧸 Sticker lane', SIGN: '🪧 Sign lane', FORM: 'FORM lane', LINKWORD: 'LINK-WORD lane', ORDER: 'ORDER lane',
+    MEAN: 'MEAN lane', LEADER: 'Leader', HOOKS: 'Hooks', PAIRS: 'Next pairs', BIG: 'BIG picture', DETAIL: 'DETAIL & NOT-EXCEPT', INFER: 'INFER', WORD: 'WORD', NUMBERS: 'NUMBERS' };
+  function laneLabel(l) { return LANES[String(l).toUpperCase()] || String(l); }
+  Q.laneLabel = Q.laneLabel || laneLabel;
   var trapsState = null;
   Q.views.traps = {
     theme: 'paper',
@@ -790,7 +794,7 @@
               el('div', { class: 'trap-main' }, [
                 el('p', { class: 'trap-q' }, itemPreview(it) || ('Question ' + id)),
                 el('div', { class: 'trap-meta' }, [
-                  t.lane ? el('span', { class: 'tag' }, t.lane) : null, t.tag ? el('span', { class: 'tag soft' }, t.tag) : null,
+                  t.lane ? el('span', { class: 'tag' }, laneLabel(t.lane)) : null,
                   el('span', { class: 'trap-step' + (t.step ? '' : ' none') }, ['Step that catches it: ', el('b', {}, stepTxt)])
                 ])
               ]),
@@ -812,6 +816,7 @@
               var beat = 0;
               arr(r && r.results).forEach(function (x) { if (x && x.firstTry && x.id && S.traps[x.id]) { delete S.traps[x.id]; beat++; } });
               if (beat) { Q.toast(beat + (beat === 1 ? ' trap' : ' traps') + ' beaten', 'good'); Q.save('traps'); }
+              setTimeout(function () { if (trapsState === st) { list(); window.scrollTo(0, 0); } }, 0);
             }
           });
         } catch (e) { console.error(e); list(); }

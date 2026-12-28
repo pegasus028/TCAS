@@ -230,6 +230,12 @@
         sfx('snap');
         var gone = (g.removes || []).filter(function (i) { return !st.out[i]; });
         coachNote('<b>Yes.</b> ' + esc(c.why || '') + (gone.length ? ' <span class="ql-cut">✂ Crossed out: ' + gone.map(function (i) { return impl.label(i); }).join(', ') + '</span>' : ''), 'good');
+        if (g.step === 'N' && gone.length && impl.stampStage) {
+          // Narrow it: the student stamps each fake herself before the route goes on
+          coachNote('<b>Yes.</b> ' + esc(c.why || '') + ' <span class="ql-cut">Now stamp ' + (gone.length > 1 ? 'them' : 'it') + ': tap ' + gone.map(function (i) { return impl.label(i); }).join(', ') + ' and pick the fake.</span>', 'good');
+          impl.stampStage(g, gone, list.parentNode, function () { if (st.alive && gates[st.gi] === g) gateDone(g); });
+          return;
+        }
         st.busy = true;
         var tok = st.run;
         (async function () {
@@ -282,7 +288,14 @@
 
     /* ----- commit / consequences ----- */
     async function commit(x, force) {
-      if (!st.alive || st.busy) return;
+      if (!st.alive) return;
+      if (st.busy) {
+        if (st.solved) {   // explore tap during an animation: play it as soon as we are idle
+          st.queued = x;
+          Array.prototype.forEach.call(coachIn.querySelectorAll('.ql-seen-chip'), function (c) { c.classList.toggle('is-queued', String(c.getAttribute('data-seen')) === String(x)); });
+        }
+        return;
+      }
       var idx = typeof x === 'number' ? x : (impl.indexOf ? impl.indexOf(x) : -1);
       if (!force && st.mode === 'guided' && idx >= 0 && st.out[idx] && !st.tried[idx] && !st.solved) {
         coachNote('That one is crossed out: ' + esc(st.out[idx].reason || ''), 'bad');
@@ -321,6 +334,7 @@
         saveLab();
       }
       st.busy = false;
+      if (st.queued != null && st.alive) { var q = st.queued; st.queued = null; setTimeout(function () { commit(q); }, 30); }
     }
     function markSeen(i) {
       if (st.seen[i]) return;
@@ -344,6 +358,7 @@
     }
     function retry() {
       if (st.busy) return;
+      st.queued = null;
       st.run++;
       if (impl.reset) impl.reset();
       sfx('whoosh');
@@ -1184,6 +1199,7 @@
       var stamp = e.querySelector('.ql-stamp');
       stamp.textContent = FAKES[f].label;
       stamp.className = 'ql-stamp is-on ql-fake-' + f;
+      e.classList.add('has-stamp');
       sfx('stamp');
       api.crossOut(i, o.why || FAKES[f].tip, 'N');
       api.coachNote('<b>' + FAKES[f].label + '.</b> ' + esc(o.why || FAKES[f].tip), 'good');
@@ -1191,6 +1207,7 @@
         delete stampSet[i];
         if (!Object.keys(stampSet).length) {
           mode = null; wrap.classList.remove('is-stamping');
+          hintDone('✓ Stamped. Narrowed down.');
           setTimeout(function () { if (gateCb) { var cb = gateCb; gateCb = null; cb(); } }, 1000);
         }
       }
@@ -1259,6 +1276,17 @@
         }
         return false;
       },
+      stampStage: function (g, targets, box, done) {
+        mode = 'N'; gateCb = done; stampSet = {};
+        targets.forEach(function (i) { stampSet[i] = 1; });
+        wrap.classList.add('is-stamping');
+        var note = box.querySelector('.ql-note');
+        box.insertBefore(h('div', { class: 'ql-legend ql-pop' }, Object.keys(FAKES).map(function (f) { return h('span', { class: 'ql-leg' }, [h('b', { text: FAKES[f].icon + ' ' + FAKES[f].label }), ' ' + FAKES[f].tip]); })), note);
+        hintEl = h('p', { class: 'ql-gate-do', text: '👆 Stamp the fake' + (targets.length > 1 ? 's' : '') + ': tap ' + targets.map(function (i) { return LETTERS[i]; }).join(', ') + ', then pick its stamp.' });
+        box.insertBefore(hintEl, note);
+        scrollNear(optEls[targets[0]]);
+        setTimeout(function () { if (mode === 'N' && stampSet && stampSet[targets[0]]) onOption(targets[0]); }, RM ? 0 : 500);
+      },
       onGateDone: function (g) {
         if (g.step === 'H') {
           var lane = lab.lane || '';
@@ -1268,6 +1296,7 @@
         return Promise.resolve();
       },
       reset: function () {
+        if (mode) { mode = null; gateCb = null; stampSet = null; wrap.classList.remove('is-stamping', 'is-underlining'); textCard.classList.remove('is-tapmode'); }
         closeMenu(); clear(liveBox); clear(community);
         textCard.classList.remove('is-cn');
         if (proofEl) proofEl.classList.remove('is-pulse');

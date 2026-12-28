@@ -44,7 +44,7 @@
 /* coach: bottom sheet on phones, side column on laptops */
 .ql-coach { position: sticky; bottom: 0; z-index: 30; margin: 12px -12px 0; background: #fff; border-top: 1px solid var(--line);
   border-radius: 20px 20px 0 0; box-shadow: 0 -12px 28px -16px rgba(15,27,45,.35); }
-.ql-coach-in { max-height: 46vh; overflow-y: auto; padding: 4px 14px 14px; overscroll-behavior: contain; }
+.ql-coach-in { max-height: 38vh; overflow-y: auto; padding: 4px 14px 14px; overscroll-behavior: contain; }
 .ql-coach.is-min .ql-coach-in { max-height: 64px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .ql-handle { display: block; width: 100%; height: 18px; border: 0; background: transparent; padding: 0; }
 .ql-handle span { display: block; width: 42px; height: 5px; border-radius: 3px; background: #d5d0c4; margin: 7px auto 0; }
@@ -104,6 +104,8 @@
 .ql-plus { font-weight: 800; color: #7a5a00; background: #fff3c4; padding: 1px 6px; border-radius: 6px; }
 .ql-seen { display: flex; gap: 6px; flex-wrap: wrap; }
 .ql-seen-chip { padding: 6px 11px; border-radius: 999px; background: #fff; border: 1.5px dashed #bfc7d1; font-weight: 700; font-size: 13px; }
+.ql.is-playing .ql-seen-chip { opacity: .6; }
+.ql-seen-chip.is-queued { opacity: 1 !important; border-color: var(--rc); border-style: solid; animation: ql-pulse 1s ease-in-out infinite; }
 .ql-seen-chip.is-seen { border-style: solid; border-color: var(--good); background: var(--goodbg); color: #0b4d24; }
 .ql-seen-n { font-size: 12.5px !important; color: var(--mute); margin: 6px 0 0 !important; }
 .ql-allseen { font-weight: 800; color: #7a5a00; background: #fff3c4; border-radius: 10px; padding: 8px 10px; }
@@ -388,6 +390,7 @@
 .qm-mission { --ql-stick: 128px; }
 .qm-hero { position: relative; height: 270px; overflow: hidden; color: #fff; background: linear-gradient(180deg, #0b1526, #1c2a48); }
 @media (min-width: 900px) { .qm-hero { height: 360px; } }
+.qm-scene { position: absolute; inset: 0; }
 .qm-canvas, .qm-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .qm-grad { position: absolute; inset: 0; background:
   radial-gradient(120% 80% at 80% 110%, color-mix(in srgb, var(--rc) 55%, transparent), transparent 60%),

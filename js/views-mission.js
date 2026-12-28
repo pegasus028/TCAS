@@ -217,19 +217,37 @@
     D._root = root;
   };
   function mountScene(hero, id) {
-    var canvas = h('canvas', { class: 'qm-canvas', 'aria-hidden': 'true' });
     hero.appendChild(h('div', { class: 'qm-grad' }));
+    var host = h('div', { class: 'qm-scene' });
+    hero.appendChild(host);
+    function mount3d() {
+      var canvas = h('canvas', { class: 'qm-canvas', 'aria-hidden': 'true' });
+      host.appendChild(canvas);
+      D._scene = World3D.mountMap(canvas, { focus: id, signals: allSignals(), interactive: false, labels: false });
+    }
+    function mountFallback() {
+      if (!(window.WorldFallback && typeof WorldFallback.mount === 'function')) return;
+      var fb = h('div', { class: 'qm-fallback' });
+      host.appendChild(fb);
+      D._scene = WorldFallback.mount(fb, { focus: id, signals: allSignals(), interactive: false, labels: false });
+    }
     try {
-      if (window.World3D && typeof World3D.mountMap === 'function') {
-        hero.appendChild(canvas);
-        D._scene = World3D.mountMap(canvas, { focus: id, signals: allSignals(), interactive: false, labels: false });
-        return;
-      }
-      if (window.WorldFallback && typeof WorldFallback.mount === 'function') {
-        var fb = h('div', { class: 'qm-fallback' });
-        hero.appendChild(fb);
-        D._scene = WorldFallback.mount(fb, { focus: id, signals: allSignals(), interactive: false, labels: false });
-      }
+      if (window.World3D && typeof World3D.mountMap === 'function') { mount3d(); return; }
+      mountFallback();
+      // world3d.js is an ES module and loads after the classic scripts: upgrade to 3D when it arrives
+      var onReady = function () {
+        window.removeEventListener('world3d-ready', onReady);
+        D._onReady = null;
+        if (!host.isConnected || !window.World3D || typeof World3D.mountMap !== 'function') return;
+        if (World3D.webgl === false) return; // no WebGL / reduced motion: keep the illustrated skyline
+        try {
+          if (D._scene && typeof D._scene.destroy === 'function') D._scene.destroy();
+          while (host.firstChild) host.removeChild(host.firstChild);
+          mount3d();
+        } catch (e) { if (window.console) console.warn('district 3D upgrade', e); }
+      };
+      D._onReady = onReady;
+      window.addEventListener('world3d-ready', onReady);
     } catch (e) { if (window.console) console.warn('district scene', e); }
   }
   function openBoss(d) {
@@ -260,6 +278,7 @@
   }
   D.unmount = function () {
     if (D._sheet) { try { D._sheet.close(true); } catch (e) {} }
+    if (D._onReady) { window.removeEventListener('world3d-ready', D._onReady); D._onReady = null; }
     if (D._scene && typeof D._scene.destroy === 'function') { try { D._scene.destroy(); } catch (e) {} }
     D._scene = null; D._root = null;
   };

@@ -95,6 +95,7 @@ async def run_viewport(b, base, w, h, tag):
     await page.goto(base + '/index.html?guest=1&reset=1#hq')
     await page.wait_for_selector('.hq')
     check(await page.evaluate('Q.user && Q.user.guest === true'), '?guest=1 enters guest')
+    check(await page.evaluate('Q.S.streak === 0 && document.querySelector(".chip-streak").hidden'), 'fresh account: streak 0 until activity')
     await page.wait_for_selector('.story-modal', timeout=4000)
     await page.click('#story-next'); await page.wait_for_timeout(250)
     await page.screenshot(path=f'{SHOTS}/a-{tag}-prologue.png')
@@ -204,8 +205,18 @@ async def run_viewport(b, base, w, h, tag):
         await page.screenshot(path=f'{SHOTS}/a-{tag}-traps-retry.png')
         await page.click('.page-head.slim .link-btn')
         await page.wait_for_selector('.trap')
+        # finishing a retry run returns to the list and removes beaten traps (QPractice stubbed)
+        await page.evaluate('''() => { window.__realQP = window.QPractice; window.QPractice = { mount: (el, spec, cb) => {
+          const b = document.createElement('button'); b.id = 'stub-done'; b.textContent = 'Continue →';
+          b.onclick = () => cb.onDone({ results: spec.items.map((id, i) => ({ id, firstTry: i === 0 })) }); el.appendChild(b); return { unmount() {} }; } }; }''')
+        await page.click('#retry-traps')
+        await page.click('#stub-done')
+        await page.wait_for_selector('.trap')
+        check(await page.evaluate('Object.keys(Q.S.traps).length') == 7 and await page.evaluate('!document.querySelector("#stub-done")'), 'retry finish → back to list, beaten trap removed')
+        await page.evaluate('window.QPractice = window.__realQP')
+    check(await page.evaluate('[...document.querySelectorAll(".trap .tag")].every(t => !/^[a-z]+-[a-z]/.test(t.textContent))'), 'trap chips show lane names, not raw tags')
     await page.click('.trap .icon-btn')
-    check(await page.evaluate('Object.keys(Q.S.traps).length') == 7, 'remove a trap')
+    check(await page.evaluate('Object.keys(Q.S.traps).length') == 6, 'remove a trap')
 
     # ---------------- locker
     await page.evaluate('Q.award(300, "test")')

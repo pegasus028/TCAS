@@ -105,11 +105,11 @@
       var pick = dailyItems(day);
       el.innerHTML = '';
       var root = h('div', 'st-page daily');
-      var nDays = Object.keys(s.daily || {}).length;
+      function metaHtml() { var s3 = S(); return daysLeft() + ' days to 14 March · streak <b>🔥 ' + (s3.streak || 0) + '</b> · signals sent <b>' + Object.keys(s3.daily || {}).length + '</b>'; }
       var lane = R().LANES[pick.weak] || {};
       root.innerHTML = '<header class="st-hero daily-hero"><div class="daily-radar" aria-hidden="true"><i></i><i></i><i></i><b>📡</b></div>' +
         '<div><div class="st-kicker">Daily Signal · ' + day + '</div><h1>Five items. One for each route, plus your weakest lane.</h1>' +
-        '<p>' + daysLeft() + ' days to 14 March · streak <b>🔥 ' + (s.streak || 0) + '</b> · signals sent <b>' + nDays + '</b></p>' +
+        '<p class="daily-meta">' + metaHtml() + '</p>' +
         '<div class="daily-lanes">' + pick.items.map(function (it, i) {
           var rt = R().ROUTES[it.route];
           return '<span style="--rc:' + rt.color + '">' + (i < 4 ? rt.icon + ' ' + rt.name : '🎯 ' + (lane.name || 'Extra')) + '</span>'; }).join('') + '</div></div></header>' +
@@ -117,6 +117,7 @@
       el.appendChild(root);
       var stage = root.querySelector('.daily-stage');
       function doneCard(score, fresh) {
+        var meta = root.querySelector('.daily-meta'); if (meta) meta.innerHTML = metaHtml();
         stage.innerHTML = '<div class="daily-done"><div class="daily-done-i">📶</div><h2>Day ' + Object.keys(S().daily || {}).length + ': signal sent.</h2>' +
           '<p>You scored <b>' + score + ' / ' + pick.items.length + '</b> today. Streak <b>🔥 ' + (S().streak || 0) + '</b>.</p>' +
           '<p class="st-mut">A new signal opens tomorrow (Bangkok time). Your misses are in My Traps.</p>' +
